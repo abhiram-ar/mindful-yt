@@ -2,6 +2,7 @@ package tui
 
 import (
 	"context"
+	"errors"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -252,5 +253,24 @@ func TestFinishedDownloadIsLogged(t *testing.T) {
 	}
 	if m.usedToday() != 1 {
 		t.Errorf("today's count wasn't updated")
+	}
+}
+
+func TestLongErrorIsWrappedNotCut(t *testing.T) {
+	m := newModel(testApp(t, store.DefaultConfig, nil), Options{URL: "https://youtu.be/" + testID})
+	m = update(m, tea.WindowSizeMsg{Width: 40, Height: 20})
+	end := "try again in a few minutes."
+	m = update(m, probeDoneMsg{err: errors.New("ERROR: [youtube] " + testID + ": a long message, and its end says what to do: " + end)})
+	if !m.quitting || m.exitCode != 1 {
+		t.Fatalf("quitting %v, code %d", m.quitting, m.exitCode)
+	}
+	screen := m.View().Content
+	for _, line := range strings.Split(screen, "\n") {
+		if w := ansi.StringWidth(line); w > 39 {
+			t.Errorf("line is %d columns in a 40-column terminal: %q", w, ansi.Strip(line))
+		}
+	}
+	if words := strings.Fields(ansi.Strip(screen)); !strings.HasSuffix(strings.Join(words, " "), end) {
+		t.Errorf("the end of the error is missing:\n%s", ansi.Strip(screen))
 	}
 }

@@ -14,6 +14,7 @@ import (
 	"unicode/utf8"
 
 	tea "charm.land/bubbletea/v2"
+	"github.com/charmbracelet/x/ansi"
 
 	"github.com/abhiram-ar/mindful-yt/internal/deps"
 	"github.com/abhiram-ar/mindful-yt/internal/link"
@@ -278,7 +279,8 @@ func (m model) play(path, final string) (model, tea.Cmd) {
 }
 
 func (m model) fail(problem string) (model, tea.Cmd) {
-	return m.quit(bad.Render(problem), 1)
+	// Wrapped, not cut: yt-dlp's errors run long, and the end says what went wrong.
+	return m.quit(bad.Render(ansi.Wrap(problem, m.lineWidth(), "")), 1)
 }
 
 func (m model) quit(final string, code int) (model, tea.Cmd) {

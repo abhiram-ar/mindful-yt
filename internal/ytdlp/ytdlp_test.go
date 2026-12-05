@@ -53,3 +53,15 @@ func TestErrorFromPicksLastErrorLine(t *testing.T) {
 		t.Errorf("got %q", got)
 	}
 }
+
+func TestBotCheckGetsAdviceThatWorksInMindfulYt(t *testing.T) {
+	// As yt-dlp 2026.11.23 printed it, curly apostrophe and all.
+	stderr := "ERROR: [youtube] Y2M2Dgmm958: Sign in to confirm you’re not a bot. Use --cookies-from-browser or " +
+		"--cookies for the authentication. See  https://github.com/yt-dlp/yt-dlp/wiki/FAQ#how-do-i-pass-cookies-to-yt-dlp  " +
+		"for how to manually pass cookies.\n"
+	got := errorFrom(stderr, errors.New("exit 1")).Error()
+	if !strings.HasPrefix(got, "ERROR: [youtube] Y2M2Dgmm958: Sign in to confirm you’re not a bot. ") ||
+		strings.Contains(got, "cookies") || !strings.Contains(got, "Try again") {
+		t.Errorf("got %q", got)
+	}
+}

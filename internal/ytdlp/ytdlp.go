@@ -100,10 +100,26 @@ func errorFrom(stderr string, err error) error {
 	lines := strings.Split(strings.TrimSpace(stderr), "\n")
 	for i := len(lines) - 1; i >= 0; i-- {
 		if line := strings.TrimSpace(lines[i]); strings.HasPrefix(line, "ERROR:") {
-			return errors.New(line)
+			return errors.New(withAdvice(line))
 		}
 	}
 	return fmt.Errorf("yt-dlp failed: %w", err)
+}
+
+// botCheck ends YouTube's "Sign in to confirm you're not a bot". The
+// apostrophe is left out: YouTube sends a curly one.
+const botCheck = "not a bot."
+
+// withAdvice swaps the advice after YouTube's bot check for advice that works
+// in mindful-yt. yt-dlp says to pass it --cookies-from-browser or --cookies,
+// which mindful-yt has no way to do.
+func withAdvice(line string) string {
+	i := strings.Index(line, botCheck)
+	if i < 0 || !strings.Contains(line[:i], "Sign in to confirm") {
+		return line
+	}
+	return line[:i+len(botCheck)] + " YouTube asks this now and then, more often on a VPN or a shared network." +
+		" Try again in a few minutes. If it keeps happening, mindful-yt --update may help."
 }
 
 // DownloadArgs downloads the probed video (saved as infoJSON) at up to res.
